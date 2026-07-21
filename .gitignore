@@ -1,0 +1,13 @@
+# Machine-local overrides (the tracked examples are safe to share)
+local.ps1
+local.sh
+*.local.ps1
+*.local.sh
+
+# Editor and OS noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*~
