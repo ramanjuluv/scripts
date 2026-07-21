@@ -71,5 +71,73 @@ try {
 Write-Host 'PowerShell installer idempotency check passed.' -ForegroundColor Green
 
 if (-not $SkipBehaviorTests) {
+    $savedTestPath = $env:Path
+    $savedProgramFiles = $env:ProgramFiles
+    $savedProgramFilesX86 = ${env:ProgramFiles(x86)}
+    $savedLocalAppData = $env:LOCALAPPDATA
+    $existingWingetFunction = Get-Item Function:\winget.exe -ErrorAction SilentlyContinue
+    $existingWslFunction = Get-Item Function:\wsl.exe -ErrorAction SilentlyContinue
+    $mockRoot = Join-Path ([IO.Path]::GetTempPath()) ("shellcraft-bootstrap-{0}" -f [guid]::NewGuid())
+    $global:ShellcraftMockWingetInstalls = @()
+    try {
+        New-Item -ItemType Directory -Path $mockRoot | Out-Null
+        $env:Path = ''
+        $env:ProgramFiles = $mockRoot
+        ${env:ProgramFiles(x86)} = $mockRoot
+        $env:LOCALAPPDATA = $mockRoot
+
+        function winget.exe {
+            if ($args[0] -eq 'list') {
+                $id = $args[2]
+                if ($id -eq 'Docker.DockerDesktop') {
+                    $global:LASTEXITCODE = 1
+                    return
+                }
+                $global:LASTEXITCODE = 0
+                $id
+                return
+            }
+            if ($args[0] -eq 'install') {
+                $global:ShellcraftMockWingetInstalls += $args[2]
+                $global:LASTEXITCODE = 0
+                return
+            }
+            throw "Unexpected mocked Winget operation: $($args -join ' ')"
+        }
+        function wsl.exe { $global:LASTEXITCODE = 0 }
+
+        $bootstrap = Join-Path $repoRoot 'ps/bootstrap.ps1'
+        $guardOutput = (& $bootstrap -IncludeDockerDesktop *>&1 | Out-String)
+        if ($global:ShellcraftMockWingetInstalls.Count -ne 0) {
+            throw 'Docker Desktop installation was attempted despite WSL Docker detection.'
+        }
+        if ($guardOutput -notmatch 'Docker is already available inside') {
+            throw 'Docker Desktop WSL safety warning was not emitted.'
+        }
+
+        & $bootstrap -IncludeDockerDesktop -AllowDockerDesktopWithWslDocker -AcceptDockerDesktopInstall *> $null
+        if ($global:ShellcraftMockWingetInstalls -notcontains 'Docker.DockerDesktop') {
+            throw 'The explicit dual-engine Docker Desktop override was ignored.'
+        }
+    } finally {
+        Remove-Item Function:\winget.exe -ErrorAction SilentlyContinue
+        Remove-Item Function:\wsl.exe -ErrorAction SilentlyContinue
+        if ($existingWingetFunction) {
+            Set-Item Function:\winget.exe -Value $existingWingetFunction.ScriptBlock
+        }
+        if ($existingWslFunction) {
+            Set-Item Function:\wsl.exe -Value $existingWslFunction.ScriptBlock
+        }
+        $env:Path = $savedTestPath
+        $env:ProgramFiles = $savedProgramFiles
+        ${env:ProgramFiles(x86)} = $savedProgramFilesX86
+        $env:LOCALAPPDATA = $savedLocalAppData
+        if (Test-Path $mockRoot) {
+            Remove-Item -LiteralPath $mockRoot -Recurse -Force
+        }
+        Remove-Variable ShellcraftMockWingetInstalls -Scope Global -ErrorAction SilentlyContinue
+    }
+    Write-Host 'Docker Desktop WSL safety check passed.' -ForegroundColor Green
+
     & (Join-Path $PSScriptRoot 'test-cleanup.ps1')
 }

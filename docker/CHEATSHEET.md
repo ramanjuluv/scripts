@@ -5,7 +5,8 @@ networks before adding aliases.
 
 ## Windows and WSL setup
 
-Install Docker Desktop with `ps/bootstrap.ps1 -IncludeDesktopApps` or:
+Docker Desktop is optional. Install it explicitly with
+`ps/bootstrap.ps1 -IncludeDockerDesktop` or:
 
 ```powershell
 winget install --id Docker.DockerDesktop --exact --source winget
@@ -16,6 +17,15 @@ distribution. Docker Desktop supplies the daemon; do not also install and run a
 second Docker Engine inside that WSL distribution unless you deliberately want
 two separate daemons. Official Windows setup:
 <https://docs.docker.com/desktop/setup/install/windows-install/>.
+
+If `docker version` already reports both a Linux client and server inside WSL,
+you do not need Docker Desktop for command-line Docker work.
+
+The bootstrap checks the default WSL distribution before installing Docker
+Desktop. If a WSL `docker` command exists, it refuses the Desktop installation
+unless you deliberately supply `-AllowDockerDesktopWithWslDocker`. The
+additional `-AcceptDockerDesktopInstall` switch is intended only for unattended
+automation after that architecture choice has been made.
 
 Verify command, client/server, context, and Compose:
 

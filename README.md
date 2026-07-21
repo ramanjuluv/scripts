@@ -238,7 +238,11 @@ separate, inspectable stages:
 
 1. Clone the repo and read this page plus [CUSTOMIZATIONS.md](CUSTOMIZATIONS.md).
 2. Preview `bash/bootstrap.sh --dry-run` or `ps/bootstrap.ps1 -WhatIf`, then run
-   it. Desktop apps and Ollama remain explicit PowerShell switches.
+   it. On Windows, `-Interactive` asks about each optional group. Desktop
+   essentials, Chrome, Docker Desktop, and Ollama otherwise require explicit
+   switches. Docker Desktop is never implied by `-IncludeDesktopApps`, asks for
+   final confirmation, and is skipped when Docker is detected inside WSL unless
+   a separate dual-engine override is supplied.
 3. Preview and run the platform installer (`install.sh` or `install.ps1`).
 4. Put machine-only, secrets-free changes in `~/.config/scripts/local.*`.
 5. Run `doctor.sh` / `doctor.ps1`, then `tools/check.sh`.

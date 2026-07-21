@@ -170,12 +170,37 @@ baseline rather than every tool in this catalog.
 ```powershell
 .\ps\bootstrap.ps1 -WhatIf
 .\ps\bootstrap.ps1
-.\ps\bootstrap.ps1 -IncludeDesktopApps -IncludeAITools -WhatIf
+.\ps\bootstrap.ps1 -Interactive
+.\ps\bootstrap.ps1 -IncludeDesktopApps -IncludeChrome -WhatIf
+.\ps\bootstrap.ps1 -IncludeDockerDesktop -WhatIf
 ```
 
 The Windows baseline includes gsudo. `-IncludeDesktopApps` adds VS Code,
-Windows Terminal, PowerToys, Chrome, and Docker Desktop. `-IncludeAITools` adds
-Ollama.
+Windows Terminal, and PowerToys. Chrome, Docker Desktop, and Ollama require
+`-IncludeChrome`, `-IncludeDockerDesktop`, and `-IncludeAITools` respectively.
+Use `-Interactive` for `y/N` prompts. If Docker Engine already runs directly in
+WSL, skip Docker Desktop unless you specifically want its Windows-managed VM,
+GUI, or WSL integration.
+
+| Optional switch | Installs | Default |
+|---|---|---|
+| `-IncludeDesktopApps` | VS Code, Windows Terminal, PowerToys | Off |
+| `-IncludeChrome` | Google Chrome | Off |
+| `-IncludeDockerDesktop` | Requests Docker Desktop; applies a WSL safety check and final confirmation | Off |
+| `-IncludeAITools` | Ollama for Windows | Off |
+| `-Interactive` | Asks `y/N` for each optional group above | Off |
+
+When `-IncludeDockerDesktop` is supplied, the script checks the default WSL
+distribution for a `docker` command. If found, Docker Desktop is skipped. A
+deliberate dual-engine setup requires `-AllowDockerDesktopWithWslDocker` plus
+confirmation. For unattended automation, `-AcceptDockerDesktopInstall`
+replaces the final prompt but does not bypass the WSL safety check.
+
+The Windows bootstrap checks command resolution, well-known application paths,
+and Winget inventory before requesting an installation. It also passes
+`--no-upgrade`, so bootstrap remains an install-missing-tools workflow rather
+than silently upgrading or reinstalling recognized software. Use
+`ps/update-winget-apps.ps1` when you deliberately want upgrades.
 
 ## Adoption discipline
 
