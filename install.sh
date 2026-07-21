@@ -53,12 +53,23 @@ install_block() {
   local label=$3
   local start='# >>> shellcraft scripts >>>'
   local end='# <<< shellcraft scripts <<<'
-  local parent temp timestamp
+  local parent temp temp_dir timestamp
 
   parent=$(dirname -- "$target")
-  temp=$(mktemp "${target##*/}.XXXXXX")
+  if ! $dry_run; then
+    mkdir -p -- "$parent"
+  fi
+  if [[ -d $parent ]]; then
+    temp_dir=$parent
+  else
+    temp_dir=${TMPDIR:-/tmp}
+  fi
+  temp=$(mktemp "$temp_dir/.${target##*/}.shellcraft.XXXXXX")
 
   if [[ -f $target ]]; then
+    # Preserve the existing file's ownership and mode. Redirection below
+    # replaces content without changing that copied metadata.
+    cp -p -- "$target" "$temp"
     awk -v start="$start" -v end="$end" '
       $0 == start { skipping = 1; next }
       $0 == end { skipping = 0; next }
@@ -83,7 +94,6 @@ install_block() {
     return
   fi
 
-  mkdir -p -- "$parent"
   if [[ -f $target ]]; then
     timestamp=$(date +%Y%m%d-%H%M%S)
     cp -p -- "$target" "$target.bak.$timestamp"
@@ -96,5 +106,6 @@ $want_bash && install_block "$HOME/.bashrc" "[[ -f $shell_profile ]] && source $
 $want_zsh && install_block "$HOME/.zshrc" "[[ -f $shell_profile ]] && source $shell_profile" 'Zsh'
 $want_tmux && install_block "$HOME/.tmux.conf" "source-file \"$tmux_profile/tmux/tmux.conf\"" 'tmux'
 
+# shellcheck disable=SC2016 # Show the literal command for the user's shell.
 printf '\nDone. Restart the shell, or run: exec "\$SHELL" -l\n'
 printf 'Then try: devhelp\n'

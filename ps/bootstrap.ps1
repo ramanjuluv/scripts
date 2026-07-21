@@ -7,10 +7,14 @@
 
 .EXAMPLE
     .\bootstrap.ps1 -IncludeDesktopApps
+
+.EXAMPLE
+    .\bootstrap.ps1 -IncludeAITools -WhatIf
 #>
 [CmdletBinding(SupportsShouldProcess)]
 param(
-    [switch]$IncludeDesktopApps
+    [switch]$IncludeDesktopApps,
+    [switch]$IncludeAITools
 )
 
 $ErrorActionPreference = 'Continue'
@@ -30,13 +34,19 @@ $packages = [ordered]@{
     'ajeetdsouza.zoxide'         = 'zoxide'
     'GitHub.cli'                 = 'GitHub CLI'
     'Starship.Starship'          = 'Starship'
+    'gerardog.gsudo'             = 'gsudo'
 }
 
 if ($IncludeDesktopApps) {
     $packages['Microsoft.VisualStudioCode'] = 'Visual Studio Code'
     $packages['Microsoft.WindowsTerminal'] = 'Windows Terminal'
+    $packages['Microsoft.PowerToys'] = 'Microsoft PowerToys'
     $packages['Google.Chrome'] = 'Google Chrome'
     $packages['Docker.DockerDesktop'] = 'Docker Desktop'
+}
+
+if ($IncludeAITools) {
+    $packages['Ollama.Ollama'] = 'Ollama'
 }
 
 foreach ($package in $packages.GetEnumerator()) {

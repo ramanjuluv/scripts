@@ -31,6 +31,63 @@ find . -type f -mtime -1    # files changed in the last day
 command -v node             # show which executable will run
 ```
 
+Continue with [the grep/ripgrep guide](../grep/CHEATSHEET.md) for fixed text,
+regular expressions, include/exclude globs, context, and exit status.
+
+## Inspect files, links, and permissions
+
+```bash
+file archive.zip            # identify content/type
+stat file                   # timestamps, size, owner, and mode
+realpath path               # absolute resolved path
+ln -s target link-name      # create a symbolic link
+readlink link-name          # show a symbolic-link target
+chmod u+x script.sh         # add execute permission for the owner
+chmod 644 file              # owner read/write; everyone else read-only
+chmod 755 directory         # owner full access; everyone else read/enter
+chown USER:GROUP path       # change ownership; often needs sudo
+```
+
+Do not use `chmod 777` as a generic fix. Inspect `ls -l`, understand which
+identity needs access, and grant only that access.
+
+## Filter and transform text
+
+```bash
+grep -n 'error' app.log     # matching lines with line numbers
+cut -d, -f1 data.csv        # first comma-delimited field (not a full CSV parser)
+sort names.txt              # lexicographic sort
+sort names.txt | uniq       # adjacent unique lines
+sort names.txt | uniq -c    # counts per unique line
+wc -l file                  # line count
+tr '[:lower:]' '[:upper:]'  # translate characters from standard input
+sed -n '10,20p' file       # print lines 10 through 20
+awk '{print $1}' file       # print the first whitespace-delimited field
+```
+
+Use NUL delimiters when filenames can contain spaces or newlines:
+
+```bash
+find . -type f -print0 | xargs -0 command
+```
+
+Inspect the generated command before combining `find`/`xargs` with deletion.
+
+## Archives and downloads
+
+```bash
+tar -tf archive.tar.gz              # list without extracting
+tar -xzf archive.tar.gz             # extract gzip-compressed tar
+tar -czf archive.tar.gz directory/  # create it
+unzip -l archive.zip                # list a zip
+unzip archive.zip -d destination/
+curl --fail --location --output file URL
+sha256sum file                      # calculate a checksum
+```
+
+Compare a downloaded checksum with the value published through a trusted
+source. See [the curl guide](../curl/CHEATSHEET.md) for HTTP examples.
+
 ## Compose commands
 
 ```bash
@@ -63,6 +120,37 @@ ss -lntp                    # listening TCP ports on Linux
 curl -I https://example.com # HTTP response headers
 ```
 
+## Jobs, sessions, and services
+
+```bash
+command &                   # start a background job
+jobs                        # jobs owned by this shell
+fg %1                       # bring job 1 to the foreground
+bg %1                       # continue stopped job 1 in the background
+wait                        # wait for child jobs
+nohup command >app.log 2>&1 &
+systemctl status SERVICE    # systemd service state
+journalctl -u SERVICE -e    # recent service log
+```
+
+Use tmux when work must survive a disconnected terminal; `nohup` is not a
+replacement for session organization or log management.
+
+## Shell state and scripts
+
+```bash
+history                     # command history
+source script.sh            # execute in the current shell
+bash script.sh              # execute in a child Bash process
+printf '%s\n' "$?"         # previous command's exit status
+env                         # exported environment
+set                         # shell variables, functions, and options
+bash -n script.sh           # parse without executing
+```
+
+`source` can change the current directory, variables, aliases, and functions.
+Source only files you trust and use a child process for ordinary scripts.
+
 ## WSL bridges
 
 ```bash
@@ -88,3 +176,10 @@ Ctrl-z       suspend it; `fg` brings it back
 
 Run `help name` for shell built-ins, `man command` for manuals, and
 `type name` to learn whether a name is an alias, function, built-in, or binary.
+
+## Learning policy
+
+Use full commands in scripts and while building muscle memory. This toolkit's
+abbreviations are disabled by default; run `shortcuthelp` to see the optional
+layer and every expansion. Commands such as `mkcd` are kept because they name a
+multi-step action (`mkdir` followed by `cd`) rather than hiding one command.

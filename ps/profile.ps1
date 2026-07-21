@@ -3,14 +3,23 @@
 if ($global:ShellcraftProfileLoaded) { return }
 $global:ShellcraftProfileLoaded = $true
 $global:ScriptsHome = Split-Path -Parent $PSScriptRoot
+$env:SCRIPTS_HOME = $global:ScriptsHome
 
-function ll {
-    Get-ChildItem @args
+# Expose only descriptively named repository scripts. No native command is
+# replaced, and repeated profile loads do not duplicate PATH entries.
+$pathSeparator = [IO.Path]::PathSeparator
+$pathEntries = @($env:Path -split [regex]::Escape([string]$pathSeparator) |
+    Where-Object { $_ })
+foreach ($directory in @(
+    (Join-Path $global:ScriptsHome 'tools'),
+    (Join-Path $global:ScriptsHome 'ps')
+)) {
+    if ($directory -notin $pathEntries) {
+        $pathEntries = @($directory) + $pathEntries
+    }
 }
-
-function la {
-    Get-ChildItem -Force @args
-}
+$env:Path = $pathEntries -join $pathSeparator
+Remove-Variable pathSeparator, pathEntries, directory -ErrorAction SilentlyContinue
 
 function mkcd {
     param([Parameter(Mandatory, Position = 0)] [string]$Path)
@@ -168,8 +177,12 @@ function tmuxhelp {
     Get-Content -Path (Join-Path $global:ScriptsHome 'tmux/COMMANDS.md')
 }
 
+function shortcuthelp {
+    Get-Content -Path (Join-Path $global:ScriptsHome 'SHORTCUTS.md')
+}
+
 function devhelp {
-    Write-Host 'Shellcraft commands' -ForegroundColor Cyan
+    Write-Host 'Shellcraft helpers (nonstandard; see CUSTOMIZATIONS.md)' -ForegroundColor Cyan
     @(
         @('ni FILE', 'PowerShell built-in alias for New-Item'),
         @('touch FILE...', 'create files or update modified time'),
@@ -184,22 +197,24 @@ function devhelp {
         @('serve [PORT]', 'serve this directory; default port 8000'),
         @('extract ARCHIVE [DIR]', 'extract zip or tar archives'),
         @('reload', 'reload the PowerShell profile'),
-        @('tmuxhelp', 'print the tmux key reference')
+        @('tmuxhelp', 'print the tmux key reference'),
+        @('shortcuthelp', 'explain optional shortcuts and expansions')
     ) | ForEach-Object { '  {0,-25} {1}' -f $_[0], $_[1] }
-    Write-Host "`nGit: gs ga gcm gd glg gco    Listing: ll la" -ForegroundColor Green
+    if ($env:SHELLCRAFT_ENABLE_SHORTCUTS -eq '1') {
+        Write-Host "`nLearning shortcuts enabled. Each command prints its expansion first." -ForegroundColor Yellow
+    } else {
+        Write-Host "`nLearning shortcuts disabled. Use full commands while building muscle memory." -ForegroundColor Green
+    }
     Write-Host "Full references: $global:ScriptsHome\CHEATSHEET.md and ps\COMMANDS.md"
+    Write-Host "Customization inventory: $global:ScriptsHome\CUSTOMIZATIONS.md"
 }
-
-Set-Alias -Name g -Value git -Scope Global -Force
-function gs { git status --short --branch @args }
-function ga { git add @args }
-function gcm { git commit @args }
-function gd { git diff @args }
-function glg { git log --graph --decorate --oneline --all -20 @args }
-function gco { git switch @args }
 
 $localProfile = Join-Path ([Environment]::GetFolderPath('UserProfile')) '.config/scripts/local.ps1'
 if (Test-Path $localProfile) {
     . $localProfile
 }
 Remove-Variable localProfile -ErrorAction SilentlyContinue
+
+if ($env:SHELLCRAFT_ENABLE_SHORTCUTS -eq '1') {
+    . (Join-Path $global:ScriptsHome 'ps/shortcuts.ps1')
+}

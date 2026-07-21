@@ -19,6 +19,7 @@ EOF
 
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 # shellcheck source=profile.sh
+# shellcheck disable=SC1091 # Resolved beside this script at runtime.
 source "$script_dir/profile.sh"
 
 project=$PWD
@@ -73,6 +74,7 @@ ensure_docker() {
   fi
 
   if command -v powershell.exe >/dev/null 2>&1; then
+    # shellcheck disable=SC2016 # This is literal PowerShell passed to powershell.exe.
     run powershell.exe -NoProfile -Command \
       'Start-Process "$env:ProgramFiles\Docker\Docker\Docker Desktop.exe"'
   elif command -v systemctl >/dev/null 2>&1; then

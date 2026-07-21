@@ -1,14 +1,17 @@
 # Shared interactive profile for Bash and Zsh.
 # This file is sourced by ~/.bashrc and/or ~/.zshrc; do not execute it directly.
+# shellcheck shell=bash
 
-if [[ -n ${SHELLCRAFT_PROFILE_LOADED:-} ]]; then
+if [[ ${SHELLCRAFT_PROFILE_LOADED:-} == "$$" ]]; then
   return 0
 fi
-export SHELLCRAFT_PROFILE_LOADED=1
+typeset +x SHELLCRAFT_PROFILE_LOADED 2>/dev/null || true
+SHELLCRAFT_PROFILE_LOADED=$$
 
 if [[ -n ${BASH_VERSION:-} ]]; then
   _shellcraft_profile_file=${BASH_SOURCE[0]}
 elif [[ -n ${ZSH_VERSION:-} ]]; then
+  # shellcheck disable=SC2296 # This branch intentionally uses Zsh's %N expansion.
   _shellcraft_profile_file=${(%):-%N}
 else
   _shellcraft_profile_file=$0
@@ -17,6 +20,19 @@ fi
 export SCRIPTS_HOME
 SCRIPTS_HOME=$(cd -- "$(dirname -- "$_shellcraft_profile_file")/.." && pwd -P)
 unset _shellcraft_profile_file
+
+# Make this repository's descriptively named scripts available without hiding
+# native commands. The case check keeps repeated profile loads idempotent.
+_sc_path_prepend() {
+  case ":$PATH:" in
+    *":$1:"*) ;;
+    *) PATH="$1:$PATH" ;;
+  esac
+}
+_sc_path_prepend "$SCRIPTS_HOME/tools"
+_sc_path_prepend "$SCRIPTS_HOME/bash"
+export PATH
+unset -f _sc_path_prepend
 
 # Colors are enabled only when output is a terminal.
 if [[ -t 1 ]]; then
@@ -30,27 +46,6 @@ else
   _sc_yellow=''
   _sc_reset=''
 fi
-
-# Navigation and listings. These are deliberately few and predictable.
-alias ..='cd ..'
-alias ...='cd ../..'
-alias ....='cd ../../..'
-alias ll='ls -lah'
-alias la='ls -A'
-alias cls='clear'
-
-# Ubuntu/Debian use different executable names for these two packages.
-command -v bat >/dev/null 2>&1 || ! command -v batcat >/dev/null 2>&1 || alias bat='batcat'
-command -v fd >/dev/null 2>&1 || ! command -v fdfind >/dev/null 2>&1 || alias fd='fdfind'
-
-# Git: short enough to help, obvious enough to remember.
-alias g='git'
-alias gs='git status --short --branch'
-alias ga='git add'
-alias gcm='git commit'
-alias gd='git diff'
-alias glg='git log --graph --decorate --oneline --all -20'
-alias gco='git switch'
 
 ni() {
   if (($# == 0)); then
@@ -71,11 +66,12 @@ mkcd() {
     printf 'Usage: mkcd DIRECTORY\n' >&2
     return 2
   fi
-  mkdir -p -- "$1" && cd -- "$1"
+  mkdir -p -- "$1" || return
+  cd -- "$1" || return
 }
 
 croot() {
-  cd -- "$SCRIPTS_HOME"
+  cd -- "$SCRIPTS_HOME" || return
 }
 
 edit() {
@@ -85,6 +81,7 @@ edit() {
   elif [[ -n ${EDITOR:-} ]]; then
     "$EDITOR" "$target"
   else
+    # shellcheck disable=SC2016 # $EDITOR is instructional text, not expansion.
     printf 'Install VS Code CLI or set $EDITOR.\n' >&2
     return 127
   fi
@@ -224,8 +221,17 @@ tmuxhelp() {
   fi
 }
 
+shortcuthelp() {
+  if command -v less >/dev/null 2>&1; then
+    less "$SCRIPTS_HOME/SHORTCUTS.md"
+  else
+    cat "$SCRIPTS_HOME/SHORTCUTS.md"
+  fi
+}
+
 devhelp() {
-  printf '%bShellcraft commands%b\n' "$_sc_blue" "$_sc_reset"
+  printf '%bShellcraft helpers (nonstandard; see CUSTOMIZATIONS.md)%b\n' "$_sc_blue" "$_sc_reset"
+  # shellcheck disable=SC2016 # $EDITOR below is instructional text.
   printf '  %-20s %s\n' \
     'ni FILE...' 'create files and missing parent directories' \
     'mkcd DIR' 'create a directory and enter it' \
@@ -238,10 +244,17 @@ devhelp() {
     'serve [PORT]' 'serve this directory; default port 8000' \
     'extract ARCHIVE' 'extract a common archive format' \
     'reload' 'restart the login shell' \
-    'tmuxhelp' 'open the tmux key reference'
-  printf '\n%bGit:%b gs ga gcm gd glg gco    %bNavigation:%b .. ... .... ll la\n' \
-    "$_sc_green" "$_sc_reset" "$_sc_yellow" "$_sc_reset"
+    'tmuxhelp' 'open the tmux key reference' \
+    'shortcuthelp' 'explain optional shortcuts and expansions'
+  if [[ ${SHELLCRAFT_ENABLE_SHORTCUTS:-0} == 1 ]]; then
+    printf '\n%bLearning shortcuts enabled.%b Each command prints its expansion first.\n' \
+      "$_sc_yellow" "$_sc_reset"
+  else
+    printf '\n%bLearning shortcuts disabled.%b Use full commands while building muscle memory.\n' \
+      "$_sc_green" "$_sc_reset"
+  fi
   printf 'Full references: %s/{CHEATSHEET.md,bash/COMMANDS.md}\n' "$SCRIPTS_HOME"
+  printf 'Customization inventory: %s/CUSTOMIZATIONS.md\n' "$SCRIPTS_HOME"
 }
 
 # Load private, machine-specific customizations last so they can override us.
@@ -251,3 +264,8 @@ if [[ -r $_sc_local_profile ]]; then
   source "$_sc_local_profile"
 fi
 unset _sc_local_profile
+
+if [[ ${SHELLCRAFT_ENABLE_SHORTCUTS:-0} == 1 ]]; then
+  # shellcheck disable=SC1091 # Resolved from the runtime repository location.
+  source "$SCRIPTS_HOME/bash/shortcuts.sh"
+fi
