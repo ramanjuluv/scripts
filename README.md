@@ -250,4 +250,4 @@ separate, inspectable stages:
 
 The repo provides a repeatable baseline, not a frozen machine image. Language
 runtimes and project-specific SDKs should follow each project's version manager
-or setup instructions..
+or setup instructions.
