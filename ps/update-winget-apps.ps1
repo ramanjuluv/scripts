@@ -6,6 +6,8 @@
     Lists upgrades by default. -Apply exports an inventory snapshot and then
     upgrades packages. Native Winget exit codes are checked explicitly because
     a failed executable does not automatically trigger PowerShell catch blocks.
+    Expected export warnings for installed apps that Winget cannot map to a
+    source are suppressed; they are unrelated to the eligible upgrade list.
 
 .EXAMPLE
     .\update-winget-apps.ps1
@@ -56,7 +58,7 @@ if ($PSCmdlet.ShouldProcess('all eligible Winget packages', "winget $($upgradeAr
     New-Item -ItemType Directory -Path $stateDirectory -Force | Out-Null
     $inventoryPath = Join-Path $stateDirectory "winget-before-$(Get-Date -Format 'yyyyMMdd-HHmmss').json"
 
-    winget.exe export --output $inventoryPath --include-versions --accept-source-agreements
+    winget.exe export --output $inventoryPath --include-versions --ignore-warnings --disable-interactivity --accept-source-agreements
     if ($LASTEXITCODE -ne 0) {
         Write-Warning "Package inventory export failed (exit code $LASTEXITCODE); upgrades will continue."
     } else {

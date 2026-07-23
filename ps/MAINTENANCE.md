@@ -117,3 +117,11 @@ Before applying upgrades, the script exports the installed package inventory
 to `~/.local/state/shellcraft`. It checks Winget's real process exit code and
 stops with an error if listing or upgrading fails. Unknown installed versions
 are excluded unless `-IncludeUnknown` is explicitly supplied.
+
+`winget export` scans the full Windows installed-app inventory, including apps
+that are not upgrade candidates. Its expected “not available from any source”
+correlation warnings are suppressed with Winget's native `--ignore-warnings`
+option. The JSON backup is still created, and a real export failure still emits
+a warning. The subsequent `winget upgrade --all` applies only packages Winget
+currently considers eligible—the packages shown by the upgrade preview—not the
+unmatched applications encountered during export.

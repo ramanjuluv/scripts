@@ -70,6 +70,15 @@ try {
 }
 Write-Host 'PowerShell installer idempotency check passed.' -ForegroundColor Green
 
+$wingetUpdateScript = Get-Content -Raw -Path (Join-Path $repoRoot 'ps/update-winget-apps.ps1')
+if ($wingetUpdateScript -notmatch '(?s)winget\.exe\s+export.*--ignore-warnings') {
+    throw 'Winget inventory export must suppress expected unmatched-app warnings.'
+}
+if ($wingetUpdateScript -notmatch "'upgrade'\s*\r?\n\s*'--all'") {
+    throw 'Winget update script no longer targets all eligible previewed upgrades.'
+}
+Write-Host 'Winget update flow checks passed.' -ForegroundColor Green
+
 if (-not $SkipBehaviorTests) {
     $savedTestPath = $env:Path
     $savedProgramFiles = $env:ProgramFiles
