@@ -67,10 +67,14 @@ doctor.ps1
 scripts/
 ├── install.ps1              # install/update the PowerShell profile loader
 ├── install.sh               # install/update Bash, Zsh, and tmux loaders
+├── setup-git-auth.ps1       # repo-local GitHub HTTPS auth repair
+├── setup-git-auth.sh        # repo-local GitHub HTTPS auth repair
 ├── CHEATSHEET.md            # cross-shell command map
 ├── ENVIRONMENT.md           # variables, PATH, Windows/WSL translation
 ├── CUSTOMIZATIONS.md        # every non-stock behavior in one place
 ├── SHORTCUTS.md             # optional abbreviations and full expansions
+├── docs/
+│   └── git-authentication.md # local HTTPS auth notes and rollback
 ├── git/CHEATSHEET.md        # standard Git workflow and recovery
 ├── gsudo/CHEATSHEET.md      # Windows elevation and UAC cache safety
 ├── ollama/CHEATSHEET.md     # local models, server, API, and resources
@@ -118,13 +122,14 @@ Start with the platform and shell, then add tools one at a time:
 1. [ENVIRONMENT.md](ENVIRONMENT.md) — variables, `PATH`, and command resolution.
 2. [bash/COMMANDS.md](bash/COMMANDS.md) or [ps/COMMANDS.md](ps/COMMANDS.md) — native shell syntax.
 3. [git/CHEATSHEET.md](git/CHEATSHEET.md) — the standard inspect/stage/commit workflow.
-4. [grep/CHEATSHEET.md](grep/CHEATSHEET.md) — portable search, regex, and ripgrep.
-5. [tmux/COMMANDS.md](tmux/COMMANDS.md) — stock `Ctrl-b` keys and native tmux commands.
-6. [zsh/SETUP.md](zsh/SETUP.md) and [zoxide/CHEATSHEET.md](zoxide/CHEATSHEET.md) — optional layers, explicitly initialized.
-7. [docker/CHEATSHEET.md](docker/CHEATSHEET.md) — containers and Compose.
-8. [gsudo/CHEATSHEET.md](gsudo/CHEATSHEET.md) — deliberate Windows elevation.
-9. [ollama/CHEATSHEET.md](ollama/CHEATSHEET.md) — local model and server management.
-10. [TOOLS.md](TOOLS.md) — SSH, curl, jq, PowerToys, and the wider tool catalog.
+4. [docs/git-authentication.md](docs/git-authentication.md) — this repo's local HTTPS GitHub auth override.
+5. [grep/CHEATSHEET.md](grep/CHEATSHEET.md) — portable search, regex, and ripgrep.
+6. [tmux/COMMANDS.md](tmux/COMMANDS.md) — stock `Ctrl-b` keys and native tmux commands.
+7. [zsh/SETUP.md](zsh/SETUP.md) and [zoxide/CHEATSHEET.md](zoxide/CHEATSHEET.md) — optional layers, explicitly initialized.
+8. [docker/CHEATSHEET.md](docker/CHEATSHEET.md) — containers and Compose.
+9. [gsudo/CHEATSHEET.md](gsudo/CHEATSHEET.md) — deliberate Windows elevation.
+10. [ollama/CHEATSHEET.md](ollama/CHEATSHEET.md) — local model and server management.
+11. [TOOLS.md](TOOLS.md) — SSH, curl, jq, PowerToys, and the wider tool catalog.
 
 ## Repository helpers
 
